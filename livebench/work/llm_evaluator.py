@@ -41,14 +41,19 @@ class LLMEvaluator:
         self.model = model
         self.max_payment = max_payment
         
+        # Priority: EVALUATION_API_BASE > OPENAI_API_BASE
+        base_url = os.getenv("EVALUATION_API_BASE") or os.getenv("OPENAI_API_BASE")
+        
         # Initialize OpenAI client with separate evaluation configuration
         # Priority: EVALUATION_API_KEY > OPENAI_API_KEY
         api_key = os.getenv("EVALUATION_API_KEY") or os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError("Neither EVALUATION_API_KEY nor OPENAI_API_KEY found in environment")
         
-        # Priority: EVALUATION_API_BASE > OPENAI_API_BASE
-        base_url = os.getenv("EVALUATION_API_BASE") or os.getenv("OPENAI_API_BASE")
+        # Ollama/Local fallback: If no API key but a local base_url is provided, use a placeholder
+        if not api_key:
+            if base_url and ("localhost" in base_url or "127.0.0.1" in base_url):
+                api_key = "ollama-no-key-required"
+            else:
+                raise ValueError("Neither EVALUATION_API_KEY nor OPENAI_API_KEY found in environment")
         
         # Allow overriding evaluation model
         if os.getenv("EVALUATION_MODEL"):

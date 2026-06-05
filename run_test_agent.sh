@@ -34,10 +34,17 @@ if [ -n "$EXHAUST_FLAG" ]; then
 fi
 echo ""
 
-# Activate conda environment
-echo "🔧 Activating livebench conda environment..."
-source "$(conda info --base)/etc/profile.d/conda.sh"
-conda activate livebench
+# Activate python environment
+if command -v conda &> /dev/null; then
+    echo "🔧 Activating livebench conda environment..."
+    source "$(conda info --base)/etc/profile.d/conda.sh"
+    conda activate livebench
+elif [ -d "venv" ]; then
+    echo "🔧 Activating venv environment..."
+    source venv/bin/activate
+else
+    echo "⚠️ No conda or venv found, using system python"
+fi
 echo "   Using Python: $(which python)"
 echo ""
 
@@ -139,7 +146,7 @@ echo ""
 export LIVEBENCH_HTTP_PORT=${LIVEBENCH_HTTP_PORT:-8010}
 
 # Add project root to PYTHONPATH to ensure imports work
-export PYTHONPATH="/root/-Live-Bench:$PYTHONPATH"
+export PYTHONPATH="$(pwd):$PYTHONPATH"
 
 # Extract agent info from config (basic parsing)
 AGENT_NAME=$(grep -oP '"signature"\s*:\s*"\K[^"]+' "$CONFIG_FILE" | head -1)

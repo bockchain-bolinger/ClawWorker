@@ -104,24 +104,35 @@ class TaskManager:
             Number of tasks loaded
 
         Raises:
-            FileNotFoundError: If source file doesn't exist
+            FileNotFoundError: If source file doesn't exist and fallback fails
             ValueError: If task source configuration is invalid
         """
         # Load task values if path provided
         if self.task_values_path:
             self._load_task_values()
 
-        if self.task_source_type == "parquet":
-            return self._load_parquet_tasks()
-        elif self.task_source_type == "jsonl":
-            return self._load_jsonl_tasks()
-        elif self.task_source_type == "inline":
-            return self._load_inline_tasks()
-        else:
-            raise ValueError(
-                f"Invalid task_source_type: {self.task_source_type}. "
-                f"Must be 'parquet', 'jsonl', or 'inline'"
-            )
+        try:
+            if self.task_source_type == "parquet":
+                return self._load_parquet_tasks()
+            elif self.task_source_type == "jsonl":
+                return self._load_jsonl_tasks()
+            elif self.task_source_type == "inline":
+                return self._load_inline_tasks()
+            else:
+                raise ValueError(
+                    f"Invalid task_source_type: {self.task_source_type}. "
+                    f"Must be 'parquet', 'jsonl', or 'inline'"
+                )
+        except FileNotFoundError as e:
+            # Fallback to example tasks if parquet is missing
+            example_jsonl = os.path.abspath("./livebench/data/tasks/example_tasks.jsonl")
+            if self.task_source_type == "parquet" and os.path.exists(example_jsonl):
+                print(f"⚠️ Parquet file not found. Falling back to example tasks: {example_jsonl}")
+                self.task_source_type = "jsonl"
+                self.task_source_path = example_jsonl
+                return self._load_jsonl_tasks()
+            else:
+                raise e
 
     def _load_parquet_tasks(self) -> int:
         """Load tasks from parquet file (existing logic)"""

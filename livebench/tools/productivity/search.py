@@ -138,36 +138,66 @@ def _search_jina(query: str, max_results: int = 5) -> Dict[str, Any]:
         }
 
 
+def _search_duckduckgo(query: str, max_results: int = 5) -> Dict[str, Any]:
+    """
+    Search using DuckDuckGo (Free - no API key required)
+
+    Args:
+        query: Search query string
+        max_results: Maximum number of results to return
+
+    Returns:
+        Dictionary with search results in DuckDuckGo format
+    """
+    try:
+        from ddgs import DDGS
+    except ImportError:
+        return {
+            "error": "ddgs library not installed. Install with: pip install ddgs",
+        }
+
+    try:
+        results = list(DDGS().text(query, max_results=max_results))
+
+        # Format results to be similar to other providers
+        formatted_results = []
+        for r in results:
+            formatted_results.append({
+                "title": r.get("title", ""),
+                "url": r.get("href", ""),
+                "content": r.get("body", ""),
+                "snippet": r.get("body", "")
+            })
+
+        return {
+            "success": True,
+            "provider": "duckduckgo",
+            "query": query,
+            "results_count": len(formatted_results),
+            "results": formatted_results,
+            "message": f"✅ Found {len(formatted_results)} results for: {query}"
+        }
+    except Exception as e:
+        return {
+            "error": f"DuckDuckGo search failed: {str(e)}",
+            "query": query
+        }
+
+
 @tool
 def search_web(query: str, max_results: int = 5) -> Dict[str, Any]:
     """
-    Search the internet for information using Tavily AI search.
+    Search the internet for information.
 
-    Returns structured results with AI-generated answers.
+    Supports multiple providers (Tavily, Jina, DuckDuckGo).
+    DuckDuckGo is the free fallback.
 
     Args:
         query: Search query string
         max_results: Maximum number of results to return (default: 5)
 
     Returns:
-        Dictionary with search results:
-        {
-            "success": True,
-            "provider": "tavily",
-            "query": "...",
-            "answer": "AI-generated answer",
-            "results": [
-                {
-                    "title": "...",
-                    "url": "...",
-                    "content": "...",
-                    "score": 0.95,
-                    "favicon": "..."
-                }
-            ],
-            "images": [...],
-            "response_time": "1.23"
-        }
+        Dictionary with search results.
     """
     if len(query) < 3:
         return {
@@ -180,14 +210,24 @@ def search_web(query: str, max_results: int = 5) -> Dict[str, Any]:
 
     # Route to appropriate provider
     if provider == "tavily":
-        return _search_tavily(query, max_results)
+        result = _search_tavily(query, max_results)
+        # If tavily fails due to missing API key, fallback to duckduckgo
+        if "error" in result and ("API_KEY" in result["error"] or "configured" in result["error"]):
+            return _search_duckduckgo(query, max_results)
+        return result
     elif provider == "jina":
-        return _search_jina(query, max_results)
+        result = _search_jina(query, max_results)
+        # If jina fails due to missing API key, fallback to duckduckgo
+        if "error" in result and ("API_KEY" in result["error"] or "configured" in result["error"]):
+            return _search_duckduckgo(query, max_results)
+        return result
+    elif provider == "duckduckgo":
+        return _search_duckduckgo(query, max_results)
     else:
         return {
             "error": f"Unknown search provider: {provider}",
-            "valid_providers": ["tavily", "jina"],
-            "help": "Set WEB_SEARCH_PROVIDER in .env to 'tavily' or 'jina'"
+            "valid_providers": ["tavily", "jina", "duckduckgo"],
+            "help": "Set WEB_SEARCH_PROVIDER in .env to 'tavily', 'jina' or 'duckduckgo'"
         }
 
 

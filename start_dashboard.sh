@@ -5,9 +5,15 @@
 
 set -e
 
-# Activate conda environment
-eval "$(conda shell.bash hook)"
-conda activate base
+# Activate python environment
+if command -v conda &> /dev/null; then
+    eval "$(conda shell.bash hook)"
+    conda activate base
+elif [ -d "venv" ]; then
+    source venv/bin/activate
+else
+    echo "⚠️ No conda or venv found, using system python"
+fi
 
 echo "🚀 Starting LiveBench Dashboard..."
 echo ""

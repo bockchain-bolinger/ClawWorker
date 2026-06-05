@@ -228,14 +228,28 @@ class LiveAgent:
             trust_env=False
         )
 
+        # Handle API Key for Ollama/Local (no key required)
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            if self.openai_base_url and ("localhost" in self.openai_base_url or "127.0.0.1" in self.openai_base_url):
+                api_key = "ollama-no-key-required"
+            else:
+                print("⚠️ Warning: OPENAI_API_KEY not found in environment")
+
         self.model = ChatOpenAI(
             model=self.basemodel,
             base_url=self.openai_base_url,
+            api_key=api_key,
             max_retries=3,
             timeout=self.api_timeout,
             http_client=http_client_sync,
             http_async_client=http_client_async
         )
+
+        if self.is_openrouter:
+            print(f"🌐 Using OpenRouter with model: {self.basemodel}")
+        elif self.openai_base_url and "localhost" in self.openai_base_url:
+            print(f"🏠 Using local LLM (Ollama) with model: {self.basemodel}")
 
         print(f"✅ LiveAgent {self.signature} initialization completed")
 

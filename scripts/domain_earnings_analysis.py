@@ -18,8 +18,10 @@ from collections import defaultdict
 
 QUALITY_CLIFF = 0.6
 
-DATA_PATH = Path("/root/ClawWork-v1/livebench/data/agent_data")
-TASK_VALUES_PATH = Path("/root/ClawWork-v1/scripts/task_value_estimates/task_values.jsonl")
+# Base directory is the parent of the script's directory (i.e., the project root)
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = BASE_DIR / "livebench/data/agent_data"
+TASK_VALUES_PATH = BASE_DIR / "scripts/task_value_estimates/task_values.jsonl"
 
 AGENTS = [
     "Claude Sonnet 4.6",
